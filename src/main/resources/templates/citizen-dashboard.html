@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Dashboard – CivicFix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../static/home.css" th:href="@{/home.css}">
+    <link rel="stylesheet" href="../static/auth.css" th:href="@{/auth.css}">
+</head>
+<body style="visibility:hidden" id="page">
+<nav class="dash-nav">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a href="index.html" th:href="@{/}" class="brand"><i class="bi bi-geo-alt-fill"></i> Civic<span>Fix</span></a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="report-issue.html" th:href="@{/citizen/report}" class="btn btn-cf btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-circle-fill me-1"></i> Report Issue
+            </a>
+            <span class="d-none d-md-inline" id="navName"></span>
+            <button class="btn btn-outline-light btn-sm rounded-pill px-3" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="dash-wrap">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold mb-0">Hello, <span id="welcomeName" class="gradient-text"></span> 👋</h3>
+                <small class="text-muted">Citizen dashboard · Track and manage your civic reports</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge-role">Citizen</span>
+                <a href="report-issue.html" th:href="@{/citizen/report}" class="btn btn-cf rounded-pill px-4">
+                    <i class="bi bi-megaphone-fill me-1"></i> Report New Issue
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div><h3 id="cTotal">0</h3><p>Total Complaints</p></div>
+                    <div class="stat-icon blue"><i class="bi bi-folder2-open"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div><h3 id="cPending">0</h3><p>Pending</p></div>
+                    <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div><h3 id="cProgress">0</h3><p>In Progress</p></div>
+                    <div class="stat-icon indigo"><i class="bi bi-gear-wide-connected"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div><h3 id="cResolved">0</h3><p>Resolved</p></div>
+                    <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="panel mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <h5 class="fw-bold mb-0">My Complaints</h5>
+                        <input type="search" id="searchMine" class="form-control form-control-sm" style="max-width:240px" placeholder="Search ID, title, location...">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Issue</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Department</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody id="myRows">
+                            <tr><td colspan="6" class="text-muted">Loading your complaints...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="panel mb-4">
+                    <h5 class="fw-bold mb-3">Quick Track ID</h5>
+                    <form id="quickTrackForm" class="d-flex gap-2">
+                        <input type="text" id="quickTrackId" class="form-control" placeholder="e.g. CF-1001">
+                        <button type="submit" class="btn btn-cf px-3"><i class="bi bi-search"></i></button>
+                    </form>
+                    <div id="quickTrackResult" class="mt-3 small"></div>
+                </div>
+
+                <div class="panel">
+                    <h5 class="fw-bold mb-3">My Profile</h5>
+                    <ul class="list-unstyled mb-0" id="profileList"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Complaint detail modal -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="mTitle">Complaint Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="mBody"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
+<script src="../static/firebase-config.js" th:src="@{/firebase-config.js}"></script>
+<script src="../static/auth.js" th:src="@{/auth.js}"></script>
+<script src="../static/complaints.js" th:src="@{/complaints.js}"></script>
+<script>
+(function () {
+    const { requireRole, logout } = window.CivicFixAuth;
+    const { subscribeMyComplaints, getTrackingById, statusBadgeClass, summarize } = window.CivicFixComplaints;
+
+    let allMine = [];
+    const modal = new bootstrap.Modal(document.getElementById("detailModal"));
+
+    function renderComplaints() {
+        const q = document.getElementById("searchMine").value.trim().toLowerCase();
+        const filtered = allMine.filter(c =>
+            !q ||
+            (c.complaintId || "").toLowerCase().includes(q) ||
+            (c.title || "").toLowerCase().includes(q) ||
+            (c.category || "").toLowerCase().includes(q) ||
+            (c.location || "").toLowerCase().includes(q)
+        );
+        const tbody = document.getElementById("myRows");
+        tbody.replaceChildren();
+        if (!filtered.length) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 6;
+            td.className = "text-muted";
+            td.textContent = allMine.length ? "No matching complaints." : "No complaints submitted yet. Click 'Report New Issue' to create one.";
+            tr.append(td);
+            tbody.append(tr);
+            return;
+        }
+        filtered.forEach(c => {
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            const strongId = document.createElement("strong");
+            strongId.textContent = c.complaintId || "-";
+            tdId.append(strongId);
+
+            const tdIssue = document.createElement("td");
+            const titleDiv = document.createElement("div");
+            titleDiv.className = "fw-semibold";
+            titleDiv.textContent = c.title;
+            const catSmall = document.createElement("small");
+            catSmall.className = "text-muted";
+            catSmall.textContent = c.category + " · " + new Date(c.createdAt).toLocaleDateString();
+            tdIssue.append(titleDiv, catSmall);
+
+            const tdLoc = document.createElement("td");
+            tdLoc.textContent = c.location;
+
+            const tdStatus = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "badge rounded-pill " + statusBadgeClass(c.status);
+            badge.textContent = c.status;
+            tdStatus.append(badge);
+
+            const tdDept = document.createElement("td");
+            tdDept.className = "small";
+            tdDept.textContent = c.department || "Unassigned";
+
+            const tdAction = document.createElement("td");
+            const viewBtn = document.createElement("button");
+            viewBtn.type = "button";
+            viewBtn.className = "btn btn-sm btn-outline-primary rounded-pill px-3";
+            viewBtn.textContent = "Track";
+            viewBtn.addEventListener("click", () => openDetails(c));
+            tdAction.append(viewBtn);
+
+            tr.append(tdId, tdIssue, tdLoc, tdStatus, tdDept, tdAction);
+            tbody.append(tr);
+        });
+    }
+
+    function openDetails(c) {
+        document.getElementById("mTitle").textContent = (c.complaintId || "") + " — " + c.title;
+        const body = document.getElementById("mBody");
+        body.replaceChildren();
+
+        const meta = document.createElement("div");
+        meta.className = "row g-3 mb-3";
+        [
+            ["Category", c.category],
+            ["Location", c.location],
+            ["Status", c.status],
+            ["Department", c.department || "Unassigned"]
+        ].forEach(([label, val]) => {
+            const col = document.createElement("div");
+            col.className = "col-sm-6";
+            const small = document.createElement("div"); small.className = "text-muted small"; small.textContent = label;
+            const strong = document.createElement("div"); strong.className = "fw-semibold"; strong.textContent = val;
+            col.append(small, strong);
+            meta.append(col);
+        });
+        body.append(meta);
+
+        const descP = document.createElement("p");
+        descP.textContent = c.description || "";
+        body.append(descP);
+
+        if (c.adminRemarks) {
+            const rem = document.createElement("div");
+            rem.className = "alert alert-info py-2 px-3 small";
+            const b = document.createElement("strong"); b.textContent = "Admin Remarks: ";
+            rem.append(b, document.createTextNode(c.adminRemarks));
+            body.append(rem);
+        }
+
+        if (c.imageData) {
+            const img = document.createElement("img");
+            img.src = c.imageData;
+            img.alt = "Complaint photo";
+            img.className = "img-fluid rounded-3 border mb-3";
+            img.style.maxHeight = "260px";
+            body.append(img);
+        }
+
+        const histTitle = document.createElement("h6");
+        histTitle.className = "fw-bold mt-2";
+        histTitle.textContent = "Progress History";
+        body.append(histTitle);
+
+        const ul = document.createElement("ul");
+        ul.className = "list-group list-group-flush";
+        (c.history || []).slice().reverse().forEach(h => {
+            const li = document.createElement("li");
+            li.className = "list-group-item px-0";
+            const top = document.createElement("div");
+            top.className = "d-flex justify-content-between";
+            const st = document.createElement("strong"); st.textContent = h.status;
+            const dt = document.createElement("small"); dt.className = "text-muted"; dt.textContent = new Date(h.at).toLocaleString();
+            top.append(st, dt);
+            const note = document.createElement("div");
+            note.className = "small text-muted";
+            note.textContent = h.note || "";
+            li.append(top, note);
+            ul.append(li);
+        });
+        body.append(ul);
+        modal.show();
+    }
+
+    document.getElementById("searchMine").addEventListener("input", renderComplaints);
+
+    document.getElementById("quickTrackForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("quickTrackId").value.trim().toUpperCase();
+        const out = document.getElementById("quickTrackResult");
+        if (!/^CF-\d+$/.test(id)) {
+            out.className = "mt-3 small text-danger";
+            out.textContent = "Enter a valid ID like CF-1001.";
+            return;
+        }
+        out.className = "mt-3 small text-muted";
+        out.textContent = "Checking...";
+        try {
+            const item = await getTrackingById(id);
+            if (!item) {
+                out.className = "mt-3 small text-danger";
+                out.textContent = "No complaint found with ID " + id + ".";
+                return;
+            }
+            out.className = "mt-3 small p-2 rounded-3 bg-light border";
+            out.replaceChildren();
+            const h = document.createElement("div"); h.className = "fw-bold"; h.textContent = item.complaintId + " · " + item.status;
+            const d = document.createElement("div"); d.textContent = item.title + " (" + item.location + ")";
+            const dept = document.createElement("div"); dept.className = "text-muted"; dept.textContent = "Dept: " + (item.department || "Unassigned");
+            out.append(h, d, dept);
+            if (item.adminRemarks) {
+                const rem = document.createElement("div"); rem.className = "text-primary mt-1"; rem.textContent = "Remarks: " + item.adminRemarks;
+                out.append(rem);
+            }
+        } catch (err) {
+            out.className = "mt-3 small text-danger";
+            out.textContent = err.message;
+        }
+    });
+
+    requireRole("citizen", (user, profile) => {
+        document.getElementById("page").style.visibility = "visible";
+        document.getElementById("navName").textContent = profile.email;
+        document.getElementById("welcomeName").textContent = profile.name;
+
+        const rows = [["Name", profile.name], ["Email", profile.email], ["Mobile", profile.phone], ["Area", profile.area],
+                      ["Joined", new Date(profile.createdAt).toLocaleDateString()]];
+        const ul = document.getElementById("profileList");
+        ul.replaceChildren();
+        rows.forEach(([k, v]) => {
+            const li = document.createElement("li");
+            li.className = "d-flex justify-content-between py-2 border-bottom";
+            const a = document.createElement("span"); a.className = "text-muted"; a.textContent = k;
+            const b = document.createElement("strong"); b.textContent = v;   // textContent avoids HTML injection
+            li.append(a, b); ul.append(li);
+        });
+
+        subscribeMyComplaints(user.uid, (items) => {
+            allMine = items;
+            const counts = summarize(items);
+            document.getElementById("cTotal").textContent = counts.total;
+            document.getElementById("cPending").textContent = counts.pending;
+            document.getElementById("cProgress").textContent = counts.inProgress;
+            document.getElementById("cResolved").textContent = counts.resolved;
+            renderComplaints();
+        }, (err) => {
+            document.getElementById("myRows").innerHTML =
+                '<tr><td colspan="6" class="text-danger">Could not load complaints: ' + err.message + '</td></tr>';
+        });
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+})();
+</script>
+</body>
+</html>
